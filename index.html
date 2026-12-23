@@ -12,9 +12,23 @@
   .wiersz { display: flex; flex-wrap: wrap; gap: .5rem; }
   .wiersz input { flex: 1 0 100%; }
   .wiersz button { flex: 1; font-size: .9rem; }
-  .spotify { display: block; padding: .8rem; margin-top: .8rem; border-radius: .6rem; background: #1db954; color: #000; font-weight: 600; text-decoration: none; }
+  .spotify { display: block; box-sizing: border-box; width: 100%; font-size: 1.1rem; padding: .8rem; margin-top: .8rem; border-radius: .6rem; background: #1b6b4a; color: #fff; font-weight: 600; text-decoration: none; }
+  .info { display: flex; justify-content: center; gap: 2.5rem; font-size: 1.1rem; margin-top: -1rem; }
   img { width: 100%; border-radius: 1rem; }
   h2 { font-size: 2rem; }
+  /* wszystko na jednym ekranie telefonu */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; padding: .5rem 1rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+  input, select, button { font-size: 1rem; padding: .55rem; margin-bottom: .4rem; }
+  .wiersz button { font-size: .85rem; }
+  #wynik { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #wynik > * { flex-shrink: 0; }
+  #wynik h2 { font-size: 1.5rem; margin: .3rem 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wynik p { margin: 0 0 .3rem; }
+  #wynik .info { margin: 0 0 .4rem; }
+  #wynik img { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; }
+  #wynik .spotify { font-size: 1rem; padding: .55rem; margin-top: .4rem; }
 </style>
 </head>
 <body>
@@ -68,12 +82,23 @@ btn.addEventListener('click', async () => {
       brakCzasu = data.items.some(x => x.playedMs == null);
       lista = data.items
         .filter(x => x.playedMs == null || x.playedMs >= 3 * 60 * 1000)
-        .map(x => x.artist);
+;
       dlaKlucza = klucz;
     }
     if (!lista.length) return pokaz('p', 'Brak wykonawców z tego przedziału.');
-    const a = lista[Math.floor(Math.random() * lista.length)];
+    const poz = lista[Math.floor(Math.random() * lista.length)];
+    const a = poz.artist;
     pokaz('h2', a.name);
+    const info = pokaz('p');
+    info.className = 'info';
+    for (const tekst of [
+      poz.position != null ? `#${poz.position}` : '',
+      poz.playedMs != null ? `${Math.round(poz.playedMs / 60000)} minut` : ''
+    ]) {
+      const span = document.createElement('span');
+      span.textContent = tekst;
+      info.appendChild(span);
+    }
     if (brakCzasu) pokaz('p', 'stats.fm nie podał czasu słuchania, więc filtr 3 minut może nie działać.');
     if (a.image) { const img = pokaz('img'); img.src = a.image; img.alt = a.name; }
     // bezpośredni link do wykonawcy, a gdy brak ID, wyszukiwanie po nazwie
