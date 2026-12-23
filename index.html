@@ -12,6 +12,7 @@
   .wiersz { display: flex; flex-wrap: wrap; gap: .5rem; }
   .wiersz input { flex: 1 0 100%; }
   .wiersz button { flex: 1; font-size: .9rem; }
+  .spotify { display: block; padding: .8rem; margin-top: .8rem; border-radius: .6rem; background: #1db954; color: #000; font-weight: 600; text-decoration: none; }
   img { width: 100%; border-radius: 1rem; }
   h2 { font-size: 2rem; }
 </style>
@@ -75,6 +76,13 @@ btn.addEventListener('click', async () => {
     pokaz('h2', a.name);
     if (brakCzasu) pokaz('p', 'stats.fm nie podał czasu słuchania, więc filtr 3 minut może nie działać.');
     if (a.image) { const img = pokaz('img'); img.src = a.image; img.alt = a.name; }
+    // bezpośredni link do wykonawcy, a gdy brak ID, wyszukiwanie po nazwie
+    const id = a.externalIds?.spotify?.[0] || a.spotifyId;
+    const link = pokaz('a', 'Otwórz w Spotify');
+    link.href = id
+      ? `https://open.spotify.com/artist/${id}`
+      : `https://open.spotify.com/search/${encodeURIComponent(a.name)}`;
+    link.className = 'spotify';
   } catch (e) {
     pokaz('p', e instanceof TypeError ? 'Nie udało się pobrać danych (brak sieci albo blokada przeglądarki).' : e.message);
   } finally {
