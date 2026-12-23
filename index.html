@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Losuj zespół</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 26rem; margin: 0 auto; padding: 2rem 1rem; text-align: center; }
+  input, select, button { font-size: 1.1rem; padding: .8rem; width: 100%; box-sizing: border-box; margin-bottom: .6rem; border-radius: .6rem; border: 1px solid #888; }
+  button { background: #1b6b4a; color: #fff; border: 0; font-weight: 600; }
+  .wiersz { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .wiersz input { flex: 1 0 100%; }
+  .wiersz button { flex: 1; font-size: .9rem; }
+  img { width: 100%; border-radius: 1rem; }
+  h2 { font-size: 2rem; }
+</style>
+</head>
+<body>
+<h1>Losuj zespół</h1>
+<div class="wiersz">
+<input id="nick" placeholder="Twój nick na stats.fm" autocapitalize="off" autocorrect="off">
+<button type="button" class="preset">djwielkasralnia</button>
+<button type="button" class="preset">jebaczydow123</button>
+</div>
+<select id="zakres" aria-label="Przedział czasu">
+  <option value="7">Ostatni tydzień</option>
+  <option value="weeks" selected>Ostatnie 4 tygodnie</option>
+  <option value="months">Ostatnie 6 miesięcy</option>
+</select>
+<button id="btn">Losuj</button>
+<div id="wynik" aria-live="polite"></div>
+
+<script>
+const nickInput = document.getElementById('nick');
+const btn = document.getElementById('btn');
+const wynik = document.getElementById('wynik');
+let lista = [], dlaKlucza = '', brakCzasu = false;
+
+function pokaz(tag, tekst) {
+  const el = document.createElement(tag);
+  if (tekst) el.textContent = tekst;
+  wynik.appendChild(el);
+  return el;
+}
+
+try { nickInput.value = localStorage.getItem('nick') || ''; } catch {}
+document.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => { nickInput.value = b.textContent; }));
+
+btn.addEventListener('click', async () => {
+  const nick = nickInput.value.trim();
+  const zakres = document.getElementById('zakres').value;
+  const klucz = nick + '|' + zakres;
+  wynik.textContent = '';
+  if (!nick) return pokaz('p', 'Wpisz nick.');
+  btn.disabled = true;
+  try { localStorage.setItem('nick', nick); } catch {}
+  try {
+    if (klucz !== dlaKlucza) {
+      // tydzień nie jest gotowym zakresem, więc podajemy datę początkową w milisekundach
+      const query = zakres === '7' ? `after=${Date.now() - 7 * 24 * 60 * 60 * 1000}` : `range=${zakres}`;
+      const res = await fetch(`https://api.stats.fm/api/v1/users/${encodeURIComponent(nick)}/top/artists?${query}`);
+      if (!res.ok) throw new Error('Błąd ' + res.status + '. Sprawdź nick i czy profil jest publiczny.');
+      const data = await res.json();
+      // tu wyciągamy nazwy: items -> artist -> name
+      // playedMs to czas słuchania w milisekundach; 3 minuty = 180000
+      brakCzasu = data.items.some(x => x.playedMs == null);
+      lista = data.items
+        .filter(x => x.playedMs == null || x.playedMs >= 3 * 60 * 1000)
+        .map(x => x.artist);
+      dlaKlucza = klucz;
+    }
+    if (!lista.length) return pokaz('p', 'Brak wykonawców z tego przedziału.');
+    const a = lista[Math.floor(Math.random() * lista.length)];
+    pokaz('h2', a.name);
+    if (brakCzasu) pokaz('p', 'stats.fm nie podał czasu słuchania, więc filtr 3 minut może nie działać.');
+    if (a.image) { const img = pokaz('img'); img.src = a.image; img.alt = a.name; }
+  } catch (e) {
+    pokaz('p', e instanceof TypeError ? 'Nie udało się pobrać danych (brak sieci albo blokada przeglądarki).' : e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
